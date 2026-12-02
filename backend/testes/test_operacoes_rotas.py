@@ -1,6 +1,5 @@
+import base64
 import shutil
-from io import BytesIO
-from zipfile import ZipFile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -76,39 +75,38 @@ def enviar(cliente: TestClient, conteudo: bytes = b""):
     )
 
 
-def test_complemento_retorna_zip_com_os_dois_arquivos(cliente, monkeypatch):
+def test_complemento_retorna_json_com_jff_e_pdf_base64(cliente, monkeypatch):
     resposta_fake = RespostaOperacao(arquivo_jff=JFF, relatorio_pdf=b"%PDF-1.4\n")
 
-    monkeypatch.setattr(operacoes_rotas, "complemento", lambda jff, alfabeto=None: resposta_fake)
+    monkeypatch.setattr(
+        operacoes_rotas, "complemento", lambda jff, alfabeto=None: resposta_fake
+    )
 
     resposta = enviar(cliente)
 
     assert resposta.status_code == 200
-    assert resposta.headers["content-type"] == "application/zip"
-    assert (
-        resposta.headers["content-disposition"]
-        == 'attachment; filename="complemento.zip"'
-    )
+    assert resposta.headers["content-type"] == "application/json"
 
-    with ZipFile(BytesIO(resposta.content)) as zip:
-        assert zip.namelist() == ["complemento.jff", "complemento.pdf"]
-        assert zip.read("complemento.jff") == JFF.encode("utf-8")
-        assert zip.read("complemento.pdf") == b"%PDF-1.4\n"
+    dados = resposta.json()
+    assert dados["nome_base"] == "complemento"
+    assert dados["arquivo_jff"] == JFF
+    assert base64.b64decode(dados["relatorio_pdf"]) == b"%PDF-1.4\n"
 
 
 @pytest.mark.skipif(
     shutil.which("pdflatex") is None,
     reason="pdflatex não está disponível no PATH.",
 )
-def test_complemento_retorna_zip_real(cliente):
+def test_complemento_retorna_json_real(cliente):
     resposta = enviar(cliente)
 
     assert resposta.status_code == 200
 
-    with ZipFile(BytesIO(resposta.content)) as zip:
-        jff = zip.read("complemento.jff")
+    dados = resposta.json()
+    assert dados["nome_base"] == "complemento"
+    assert base64.b64decode(dados["relatorio_pdf"]).startswith(b"%PDF")
 
-    automato = converter_jff_para_automato(jff.decode("utf-8"))
+    automato = converter_jff_para_automato(dados["arquivo_jff"])
 
     assert automato.eh_afd()
 
@@ -163,7 +161,7 @@ def test_alfabeto_com_simbodo_ausente_retorna_422(cliente):
     assert resposta.json()["detail"]
 
 
-def test_concatenacao_retorna_zip_com_os_dois_arquivos(cliente, monkeypatch):
+def test_concatenacao_retorna_json_com_jff_e_pdf_base64(cliente, monkeypatch):
     resposta_fake = RespostaOperacao(arquivo_jff=JFF, relatorio_pdf=b"%PDF-1.4\n")
     recebido = {}
 
@@ -188,16 +186,12 @@ def test_concatenacao_retorna_zip_com_os_dois_arquivos(cliente, monkeypatch):
     )
 
     assert resposta.status_code == 200
-    assert resposta.headers["content-type"] == "application/zip"
-    assert (
-        resposta.headers["content-disposition"]
-        == 'attachment; filename="concatenacao.zip"'
-    )
+    assert resposta.headers["content-type"] == "application/json"
 
-    with ZipFile(BytesIO(resposta.content)) as zip:
-        assert zip.namelist() == ["concatenacao.jff", "concatenacao.pdf"]
-        assert zip.read("concatenacao.jff") == JFF.encode("utf-8")
-        assert zip.read("concatenacao.pdf") == b"%PDF-1.4\n"
+    dados = resposta.json()
+    assert dados["nome_base"] == "concatenacao"
+    assert dados["arquivo_jff"] == JFF
+    assert base64.b64decode(dados["relatorio_pdf"]) == b"%PDF-1.4\n"
 
     assert recebido == {
         "jff1": JFF.encode("utf-8"),
@@ -214,6 +208,87 @@ def test_concatenacao_jff_invalido_retorna_422(cliente, indice_invalido):
 
     resposta = cliente.post(
         "/operacoes/concatenacao",
+        files={
+            "arquivo1": ("primeiro.jff", arquivos[0], "application/xml"),
+            "arquivo2": ("segundo.jff", arquivos[1], "application/xml"),
+        },
+    )
+
+    assert resposta.status_code == 422
+    assert resposta.json()["detail"]
+
+
+def test_uniao_retorna_json_com_jff_e_pdf_base64(cliente, monkeypatch):
+    resposta_fake = RespostaOperacao(arquivo_jff=JFF, relatorio_pdf=b"%PDF-1.4\n")
+    recebido = {}
+
+    def falsa_uniao(jff1, jff2, alfabeto1=None, alfabeto2=None):
+        recebido.update(
+            jff1=jff1,
+            jff2=jff2,
+            alfabeto1=alfabeto1,
+            alfabeto2=alfabeto2,
+        )
+        return resposta_fake
+
+    monkeypatch.setattr(operacoes_rotas, "uniao", falsa_uniao)
+
+    resposta = cliente.post(
+        "/operacoes/uniao",
+        files={
+            "arquivo1": ("primeiro.jff", JFF.encode("utf-8"), "application/xml"),
+            "arquivo2": ("segundo.jff", JFF.encode("utf-8"), "application/xml"),
+        },
+        data={"alfabeto1": '["a","b"]', "alfabeto2": '["a","c"]'},
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.headers["content-type"] == "application/json"
+
+    dados = resposta.json()
+    assert dados["nome_base"] == "uniao"
+    assert dados["arquivo_jff"] == JFF
+    assert base64.b64decode(dados["relatorio_pdf"]) == b"%PDF-1.4\n"
+
+    assert recebido == {
+        "jff1": JFF.encode("utf-8"),
+        "jff2": JFF.encode("utf-8"),
+        "alfabeto1": '["a","b"]',
+        "alfabeto2": '["a","c"]',
+    }
+
+
+@pytest.mark.skipif(
+    shutil.which("pdflatex") is None,
+    reason="pdflatex não está disponível no PATH.",
+)
+def test_uniao_retorna_json_real(cliente):
+    resposta = cliente.post(
+        "/operacoes/uniao",
+        files={
+            "arquivo1": ("primeiro.jff", JFF.encode("utf-8"), "application/xml"),
+            "arquivo2": ("segundo.jff", JFF.encode("utf-8"), "application/xml"),
+        },
+    )
+
+    assert resposta.status_code == 200
+
+    dados = resposta.json()
+    assert dados["nome_base"] == "uniao"
+    assert base64.b64decode(dados["relatorio_pdf"]).startswith(b"%PDF")
+
+    automato = converter_jff_para_automato(dados["arquivo_jff"])
+    assert automato.estado_inicial.nome == "q0"
+    assert len([t for t in automato.transicoes if t.simbolo is None]) == 2
+
+
+@pytest.mark.parametrize("indice_invalido", [0, 1])
+def test_uniao_jff_invalido_retorna_422(cliente, indice_invalido):
+    arquivos = [JFF.encode("utf-8"), JFF.encode("utf-8")]
+    arquivos[indice_invalido] = b"isto nao e um xml"
+
+    resposta = cliente.post(
+        "/operacoes/uniao",
         files={
             "arquivo1": ("primeiro.jff", arquivos[0], "application/xml"),
             "arquivo2": ("segundo.jff", arquivos[1], "application/xml"),
