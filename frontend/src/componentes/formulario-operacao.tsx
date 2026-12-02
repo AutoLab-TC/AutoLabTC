@@ -1,7 +1,7 @@
 import BotaoPrincipal from "./botao-principal";
 import "./formulario-operacao.css";
 import PainelImportacao from "./importacao/painel-importacao";
-import PainelSelecao from "./selecao/painel-selecao";
+import PainelSelecao, { obterQuantidadeSlots } from "./selecao/painel-selecao";
 import { useFormularioOperacao } from "../hooks/useFormularioOperacao";
 //import abrirPdfIcone from "../assets/abrir-pdf.svg";
 import baixarAutomatoIcone from "../assets/automato-baixar.svg";
@@ -16,13 +16,17 @@ function FormularioOperacao() {
     handleAbrirPdf,
   } = useFormularioOperacao();
 
+  const quantidadeSlots = state.operacao
+    ? obterQuantidadeSlots(state.operacao)
+    : 0;
+
   return (
     <article className="formulario-operacao">
       <div className="paineis-container">
         {state.operacao && (
           <PainelImportacao
             key={state.operacao}
-            quantidadeSlots={1}
+            quantidadeSlots={quantidadeSlots}
             onArquivoSelecionado={handleSelecionarArquivo}
           />
         )}
@@ -32,7 +36,6 @@ function FormularioOperacao() {
           onSelecionar={handleSelecionarOperacao}
         />
       </div>
-
       <div className="botao-gerar-automato">
         <BotaoPrincipal
           label="Gerar Autômato"

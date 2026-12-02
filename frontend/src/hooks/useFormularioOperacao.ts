@@ -3,6 +3,7 @@ import { useState } from "react";
 export interface FormOperacaoState {
   operacao: string;
   arquivo: File | null;
+  arquivos: (File | null)[];
   enviando: boolean;
   erro: string | null;
   urlDownload: string | null;
@@ -15,6 +16,7 @@ export function useFormularioOperacao() {
   const [state, setState] = useState<FormOperacaoState>({
     operacao: "",
     arquivo: null,
+    arquivos: [null],
     enviando: false,
     erro: null,
     urlDownload: null,
@@ -28,6 +30,7 @@ export function useFormularioOperacao() {
       ...s,
       operacao,
       arquivo: null,
+      arquivos: [null],
       enviando: false,
       erro: null,
       urlDownload: null,
@@ -37,20 +40,28 @@ export function useFormularioOperacao() {
     }));
   }
 
-  function handleSelecionarArquivo(arquivo: File | null) {
-    setState((s) => ({
-      ...s,
-      arquivo,
-      erro: null,
-      urlDownload: null,
-      urlJff: null,
-      urlPdf: null,
-      nomeBase: null,
-    }));
+  function handleSelecionarArquivo(posicao: number, arquivo: File | null) {
+    setState((s) => {
+      const novosArquivos = [...s.arquivos];
+      novosArquivos[posicao] = arquivo;
+
+      return {
+        ...s,
+        arquivos: novosArquivos,
+        arquivo: posicao === 0 ? arquivo : s.arquivo,
+        erro: null,
+        urlDownload: null,
+        urlJff: null,
+        urlPdf: null,
+        nomeBase: null,
+      };
+    });
   }
 
   async function handleEnviar() {
-    const { operacao, arquivo, enviando } = state;
+    const { operacao, arquivos, enviando } = state;
+
+    const arquivo = arquivos.find((a) => a !== null);
 
     if (!arquivo) {
       setState((s) => ({

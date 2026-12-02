@@ -4,12 +4,67 @@ article.formulario-operacao {
   background-color: var(--fundo-elevado);
   padding: var(--espacamento-32) var(--espacamento-48);
   border-radius: 32px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  justify-content: center;
 }
 
 .paineis-container {
   display: flex;
+  align-items: center;
+  justify-content: center;
   gap: var(--espacamento-120);
-  padding-bottom: var(--espacamento-16);
+  padding-bottom: var(--espacamento-32);
+}
+
+.paineis-container .painel-importacao {
+  flex: 1;
+}
+
+.paineis-container.dois-paineis {
+  gap: var(--espacamento-16);
+}
+
+.controle-quantidade {
+  display: flex;
+  gap: var(--espacamento-12);
+  margin-bottom: var(--espacamento-24);
+}
+
+.controle-quantidade button {
+  flex: 1;
+  padding: var(--espacamento-12) var(--espacamento-24);
+  border: 1px solid var(--borda-acento);
+  border-radius: 8px;
+  background-color: transparent;
+  cursor: pointer;
+  font-family: var(--fonte-secundaria);
+  font-size: var(--tamanho-14);
+  color: var(--texto-secundario);
+  transition: all 0.2s;
+}
+
+.controle-quantidade button:hover {
+  color: var(--texto-primario);
+  border-color: var(--caramelo-500);
+}
+
+.controle-quantidade button.ativo {
+  background-color: var(--caramelo-500);
+  color: var(--texto-sobre-acento);
+  border-color: var(--caramelo-500);
+}
+
+.botoes-importacao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacamento-16);
+  padding-bottom: var(--espacamento-24);
+}
+
+.botoes-importacao .zona-de-drop {
+  width: 100%;
 }
 
 .botao-container {

@@ -1,0 +1,43 @@
+.zona-de-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacamento-12);
+  padding: var(--espacamento-24);
+  border: 2px dashed var(--borda-acento);
+  border-radius: 16px;
+  background-color: var(--fundo-elevado);
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+  min-height: 140px;
+  width: 100%;
+}
+
+.zona-de-drop.ativo {
+  border-color: var(--caramelo-500);
+  background-color: var(--caramelo-50);
+}
+
+.zona-label {
+  font-family: var(--fonte-secundaria);
+  font-size: var(--tamanho-18);
+  color: var(--texto-secundario);
+  text-align: center;
+}
+
+.zona-nome-arquivo {
+  font-family: var(--fonte-secundaria);
+  font-size: var(--tamanho-18);
+  font-weight: var(--peso-semibold);
+  color: var(--caramelo-500);
+  text-align: center;
+}
+
+.zona-erro {
+  margin: 0;
+  font-family: var(--fonte-secundaria);
+  font-size: var(--tamanho-14);
+  color: var(--estado-perigo);
+  text-align: center;
+}
