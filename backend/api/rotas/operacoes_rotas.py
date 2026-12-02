@@ -1,6 +1,7 @@
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, Response, UploadFile
+from fastapi import APIRouter, File, Form, UploadFile
+from pydantic import BaseModel, Field
 
 from api.nucleo.dto.resposta_operacao import RespostaOperacao
 from api.servicos.operacoes_servico import complemento, concatenacao, uniao
@@ -8,11 +9,23 @@ from api.servicos.operacoes_servico import complemento, concatenacao, uniao
 router = APIRouter(prefix="/operacoes", tags=["Operações"])
 
 
-def _resposta_zip(resposta: RespostaOperacao, nome_base: str) -> Response:
-    return Response(
-        content=resposta.compactar(nome_base),
-        media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="{nome_base}.zip"'},
+class RespostaOperacaoJson(BaseModel):
+    """Schema da resposta JSON retornada pelas rotas de operações."""
+
+    nome_base: str = Field(
+        description="Nome base sugerido para os arquivos de saída, sem extensão."
+    )
+    arquivo_jff: str = Field(description="Conteúdo XML (.jff) do autômato resultante.")
+    relatorio_pdf: str = Field(
+        description="Relatório PDF das etapas codificado em Base64."
+    )
+
+
+def _resposta_json(resposta: RespostaOperacao, nome_base: str) -> RespostaOperacaoJson:
+    return RespostaOperacaoJson(
+        nome_base=nome_base,
+        arquivo_jff=resposta.arquivo_jff,
+        relatorio_pdf=resposta.pdf_em_base64(),
     )
 
 
@@ -20,12 +33,12 @@ def _resposta_zip(resposta: RespostaOperacao, nome_base: str) -> Response:
 async def realizar_complemento(
     arquivo: Annotated[UploadFile, File()],
     alfabeto: Annotated[str | None, Form()] = None,
-) -> Response:
-    """Gera um .zip com o .jff do complemento e o relatório PDF das etapas."""
+) -> RespostaOperacaoJson:
+    """Retorna o .jff do complemento e o relatório PDF das etapas em Base64."""
     arquivo_bytes = await arquivo.read()
     resposta = complemento(arquivo_bytes, alfabeto=alfabeto)
 
-    return _resposta_zip(resposta, "complemento")
+    return _resposta_json(resposta, "complemento")
 
 
 @router.post("/concatenacao")
@@ -34,8 +47,8 @@ async def realizar_concatenacao(
     arquivo2: Annotated[UploadFile, File()],
     alfabeto1: Annotated[str | None, Form()] = None,
     alfabeto2: Annotated[str | None, Form()] = None,
-) -> Response:
-    """Gera um .zip com o .jff da concatenação e o relatório PDF das etapas."""
+) -> RespostaOperacaoJson:
+    """Retorna o .jff da concatenação e o relatório PDF das etapas em Base64."""
     arquivo1_bytes = await arquivo1.read()
     arquivo2_bytes = await arquivo2.read()
     resposta = concatenacao(
@@ -45,7 +58,7 @@ async def realizar_concatenacao(
         alfabeto2=alfabeto2,
     )
 
-    return _resposta_zip(resposta, "concatenacao")
+    return _resposta_json(resposta, "concatenacao")
 
 
 @router.post("/uniao")
@@ -54,8 +67,8 @@ async def realizar_uniao(
     arquivo2: Annotated[UploadFile, File()],
     alfabeto1: Annotated[str | None, Form()] = None,
     alfabeto2: Annotated[str | None, Form()] = None,
-) -> Response:
-    """Gera um .zip com o .jff da união e o relatório PDF das etapas."""
+) -> RespostaOperacaoJson:
+    """Retorna o .jff da união e o relatório PDF das etapas em Base64."""
     arquivo1_bytes = await arquivo1.read()
     arquivo2_bytes = await arquivo2.read()
     resposta = uniao(
@@ -65,4 +78,4 @@ async def realizar_uniao(
         alfabeto2=alfabeto2,
     )
 
-    return _resposta_zip(resposta, "uniao")
+    return _resposta_json(resposta, "uniao")

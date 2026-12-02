@@ -5,6 +5,7 @@ etapas intermediárias, e os empacota em um arquivo .zip para
 download no frontend.
 """
 
+from base64 import b64encode
 from dataclasses import dataclass
 from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -22,22 +23,7 @@ class RespostaOperacao:
     arquivo_jff: str
     relatorio_pdf: bytes
 
-    def compactar(self, nome_base: str) -> bytes:
-        """Empacota os arquivos da operação em um .zip em memória.
+    def pdf_em_base64(self) -> str:
+        """Retorna o conteúdo binário do relatório PDF codificado em Base64."""
+        return b64encode(self.relatorio_pdf).decode("ascii")
 
-        O .zip contém ``<nome_base>.jff`` e ``<nome_base>.pdf``.
-
-        Args:
-            nome_base: Nome, sem extensão, dos arquivos dentro do .zip
-                e do próprio arquivo .zip indicado no download.
-
-        Returns:
-            Conteúdo binário do arquivo .zip gerado.
-        """
-        buffer = BytesIO()
-
-        with ZipFile(buffer, "w", ZIP_DEFLATED) as zip:
-            zip.writestr(f"{nome_base}.jff", self.arquivo_jff)
-            zip.writestr(f"{nome_base}.pdf", self.relatorio_pdf)
-
-        return buffer.getvalue()
