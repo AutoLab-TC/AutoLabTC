@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { obterQuantidadeSlots } from "../utils/quantidade-por-operacao";
 
 export interface FormOperacaoState {
   operacao: string;
@@ -26,6 +27,9 @@ export function useFormularioOperacao() {
   });
 
   function handleSelecionarOperacao(operacao: string) {
+    if (state.urlJff) URL.revokeObjectURL(state.urlJff);
+    if (state.urlPdf) URL.revokeObjectURL(state.urlPdf);
+
     setState((s) => ({
       ...s,
       operacao,
@@ -41,6 +45,9 @@ export function useFormularioOperacao() {
   }
 
   function handleSelecionarArquivo(posicao: number, arquivo: File | null) {
+    if (state.urlJff) URL.revokeObjectURL(state.urlJff);
+    if (state.urlPdf) URL.revokeObjectURL(state.urlPdf);
+
     setState((s) => {
       const novosArquivos = [...s.arquivos];
       novosArquivos[posicao] = arquivo;
@@ -61,12 +68,15 @@ export function useFormularioOperacao() {
   async function handleEnviar() {
     const { operacao, arquivos, enviando } = state;
 
-    const arquivo = arquivos.find((a) => a !== null);
+    const quantidadeSlots =
+      operacao ? obterQuantidadeSlots(operacao) : 0;
 
-    if (!arquivo) {
+    const arquivosSelecionados = arquivos.slice(0, quantidadeSlots);
+
+    if (arquivosSelecionados.some((a) => a === null)) {
       setState((s) => ({
         ...s,
-        erro: "Selecione um arquivo .jff antes de gerar.",
+        erro: "Selecione todos os arquivos .jff antes de gerar.",
       }));
       return;
     }
@@ -76,7 +86,14 @@ export function useFormularioOperacao() {
     setState((s) => ({ ...s, enviando: true, erro: null }));
 
     const formData = new FormData();
-    formData.append("arquivo", arquivo);
+
+    if (quantidadeSlots === 1) {
+      formData.append("arquivo", arquivosSelecionados[0]!);
+    } else {
+      arquivosSelecionados.forEach((arquivo, indice) => {
+        formData.append(`arquivo${indice + 1}`, arquivo!);
+      });
+    }
 
     try {
       const resposta = await fetch(`/operacoes/${operacao}`, {
@@ -95,13 +112,23 @@ export function useFormularioOperacao() {
         return;
       }
 
-      const blob = await resposta.blob();
-      const url = URL.createObjectURL(blob);
+      const data = await resposta.json();
+
+      const jffBlob = new Blob([data.arquivo_jff], { type: "application/xml" });
+
+      const binarioPdf = atob(data.relatorio_pdf);
+      const bytesPdf = Uint8Array.from(binarioPdf, (c) => c.charCodeAt(0));
+      const pdfBlob = new Blob([bytesPdf], { type: "application/pdf" });
+
+      const urlJff = URL.createObjectURL(jffBlob);
+      const urlPdf = URL.createObjectURL(pdfBlob);
 
       setState((s) => ({
         ...s,
         enviando: false,
-        urlDownload: url,
+        urlJff,
+        urlPdf,
+        nomeBase: data.nome_base,
       }));
     } catch {
       setState((s) => ({

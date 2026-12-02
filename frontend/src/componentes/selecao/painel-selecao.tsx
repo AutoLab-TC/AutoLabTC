@@ -1,13 +1,7 @@
 import './painel-selecao.css'
+import { QUANTIDADE_POR_OPERACAO, obterQuantidadeSlots } from "../../utils/quantidade-por-operacao";
 
-export const QUANTIDADE_POR_OPERACAO: Record<string, number> = {
-  complemento: 1,
-  uniao: 2,
-};
-
-export function obterQuantidadeSlots(operacao: string): number {
-  return QUANTIDADE_POR_OPERACAO[operacao] ?? 1;
-}
+export { QUANTIDADE_POR_OPERACAO, obterQuantidadeSlots };
 
 interface PainelSelecaoProps {
   valor: string;

@@ -37,14 +37,16 @@ function FormularioOperacao() {
         />
       </div>
       <div className="botao-gerar-automato">
-        <BotaoPrincipal
-          label="Gerar Autômato"
-          disabled={state.enviando || !state.arquivo}
-          onClick={handleEnviar}
-          className="gerar-automato"
-        />
+        {!state.urlJff && !state.urlPdf && (
+          <BotaoPrincipal
+            label="Gerar Autômato"
+            disabled={state.enviando || !state.arquivo}
+            onClick={handleEnviar}
+            className="gerar-automato"
+          />
+        )}
 
-        {state.urlDownload && (
+        {(state.urlJff || state.urlPdf) && (
           <div className="botoes-baixar-abrir">
             <BotaoPrincipal
               label="Baixar autômato"
