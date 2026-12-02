@@ -6,7 +6,7 @@ from api.rotas.tratadores import registrar_tratadores
 app = FastAPI(title="AutoLabTC")
 registrar_tratadores(app)
 
-app.include_router(operacoes_router, tags=["operacoes"])
+app.include_router(operacoes_router)
 
 
 @app.get("/")
