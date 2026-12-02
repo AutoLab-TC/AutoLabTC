@@ -18,6 +18,7 @@ function PainelSelecao({ valor, onSelecionar }: PainelSelecaoProps) {
           <option value="">Selecionar Operação</option>
           <option value="complemento">Complemento</option>
           <option value="uniao">União</option>
+          <option value="concatenacao">Concatenação</option>
         </select>
       </div>
 

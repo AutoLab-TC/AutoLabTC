@@ -16,7 +16,7 @@
 
 .zona-de-drop.ativo {
   border-color: var(--caramelo-500);
-  background-color: var(--caramelo-50);
+  background-color: var(--caramelo-900);
 }
 
 .zona-label {

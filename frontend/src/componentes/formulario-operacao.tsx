@@ -3,7 +3,7 @@ import "./formulario-operacao.css";
 import PainelImportacao from "./importacao/painel-importacao";
 import PainelSelecao, { obterQuantidadeSlots } from "./selecao/painel-selecao";
 import { useFormularioOperacao } from "../hooks/useFormularioOperacao";
-//import abrirPdfIcone from "../assets/abrir-pdf.svg";
+import abrirPdfIcone from "../assets/abrir-pdf.svg";
 import baixarAutomatoIcone from "../assets/automato-baixar.svg";
 
 function FormularioOperacao() {
@@ -59,7 +59,7 @@ function FormularioOperacao() {
               label="Abrir PDF"
               onClick={handleAbrirPdf}
               className="abrir-pdf"
-              //icon={<img src={abrirPdfIcone} alt="" aria-hidden="true" />}
+              icon={<img src={abrirPdfIcone} alt="" aria-hidden="true" />}
             />
           </div>
         )}
