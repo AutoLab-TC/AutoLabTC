@@ -5,7 +5,7 @@ import pytest
 from api.nucleo.dto.resposta_operacao import RespostaOperacao
 from api.nucleo.utilitario.utilitarios_jff import converter_jff_para_automato
 from api.servicos import operacoes_servico
-from api.servicos.operacoes_servico import complemento, concatenacao
+from api.servicos.operacoes_servico import complemento, concatenacao, uniao
 
 JFF = """<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <structure>
@@ -123,3 +123,47 @@ def test_concatenacao_repassa_alfabetos(monkeypatch):
     )
 
     assert alfabetos_recebidos == [{"a", "b"}, None]
+
+
+@pytest.mark.skipif(
+    shutil.which("pdflatex") is None,
+    reason="pdflatex não está disponível no PATH.",
+)
+def test_uniao():
+    resultado = uniao(JFF.encode("utf-8"), JFF.encode("utf-8"))
+
+    assert isinstance(resultado, RespostaOperacao)
+    assert "<structure>" in resultado.arquivo_jff
+    assert resultado.relatorio_pdf.startswith(b"%PDF")
+
+    automato = converter_jff_para_automato(resultado.arquivo_jff)
+
+    assert automato.estado_inicial.nome == "q0"
+    assert len([t for t in automato.transicoes if t.simbolo is None]) == 2
+    assert automato.alfabeto == {"a"}
+
+
+def test_uniao_repassa_alfabetos(monkeypatch):
+    alfabetos_recebidos = []
+    titulos_recebidos = []
+
+    def converter(jff, alfabeto=None):
+        alfabetos_recebidos.append(alfabeto)
+        return converter_jff_para_automato(jff, alfabeto=alfabeto)
+
+    def gerar_pdf_falso(resultado, titulo):
+        titulos_recebidos.append(titulo)
+        return b"%PDF-1.4\n"
+
+    monkeypatch.setattr(operacoes_servico, "converter_jff_para_automato", converter)
+    monkeypatch.setattr(operacoes_servico, "gerar_pdf", gerar_pdf_falso)
+
+    uniao(
+        JFF.encode("utf-8"),
+        JFF.encode("utf-8"),
+        alfabeto1='["a","b"]',
+        alfabeto2="a,b",
+    )
+
+    assert alfabetos_recebidos == [{"a", "b"}, None]
+    assert titulos_recebidos == ["União"]
